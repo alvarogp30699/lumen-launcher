@@ -252,7 +252,14 @@ class MainActivity : Activity() {
         bar.addView(lbl(this, ui, "Lumen", 36, Colors.TEXT, true).apply { setPadding(ui.px(16), 0, 0, 0) })
         bar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         if (prefs.latestCode > Updater.installedCode(this)) {
-            bar.addView(pill(this, ui, "Actualización disponible", Colors.ACCENT), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = ui.px(28) })
+            val upd = pill(this, ui, "Actualización disponible · OK", Colors.ACCENT).apply {
+                isFocusable = true
+                isClickable = true
+                val edge = ring(ui, Colors.TEXT, 8)
+                setOnFocusChangeListener { v, has -> v.foreground = if (has) edge else null }
+                setOnClickListener { updateNow() }
+            }
+            bar.addView(upd, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = ui.px(28) })
         }
         bar.addView(TextClock(this).apply {
             format24Hour = "EEE d MMM"
@@ -1172,6 +1179,27 @@ class MainActivity : Activity() {
     }
 
     // ─────────────────────────────── utilidades ───────────────────────────────
+
+    /** Pulsar el aviso: comprueba de verdad en GitHub; si no hay nada nuevo, quita el aviso. */
+    private fun updateNow() {
+        Toast.makeText(this, "Buscando actualización…", Toast.LENGTH_SHORT).show()
+        thread {
+            val info = Updater.latest(prefs.updateRepo)
+            runOnUiThread {
+                if (info == null) {
+                    Toast.makeText(this, "No se pudo comprobar la actualización", Toast.LENGTH_LONG).show()
+                } else if (info.code <= Updater.installedCode(this)) {
+                    prefs.latestCode = info.code
+                    Toast.makeText(this, "Ya tienes la última versión", Toast.LENGTH_LONG).show()
+                    build()
+                } else {
+                    prefs.latestCode = info.code
+                    Toast.makeText(this, "Descargando " + info.tag + "…", Toast.LENGTH_LONG).show()
+                    Updater.downloadAndInstall(this, info) { msg -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+                }
+            }
+        }
+    }
 
     /** Si hay una versión nueva, pregunta una sola vez si se instala ahora. */
     private fun offerUpdate() {

@@ -19,9 +19,9 @@ class WhatsNewActivity : Activity() {
     /** Lo nuevo de esta versión: icono, color, título y una línea. */
     private val items = listOf(
         listOf(R.drawable.ic_check, "#F5A524", "Solo el perfil Casa", "Se acabó cambiar de perfil: Lumen usa solo Casa, con sus favoritos."),
+        listOf(R.drawable.ic_sync, "#9B6BFF", "Aviso de actualización", "El aviso de arriba ahora se puede pulsar con el mando y comprueba de verdad si hay versión nueva."),
         listOf(R.drawable.ic_grid, "#4C9AFF", "Lumen TV no se escapa", "Al llegar al final de una sección el cursor se queda ahí, ya no salta a otro sitio."),
         listOf(R.drawable.ic_sliders, "#2FB36B", "Modo ligero", "Para sticks con poca memoria: quita PITWALL y DAZN. Ajustes → Modo ligero."),
-        listOf(R.drawable.ic_sync, "#9B6BFF", "Actualización automática", "Lumen avisa cuando hay versión nueva y la instala con un clic.")
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
