@@ -60,16 +60,15 @@ class SettingsActivity : Activity() {
                 setPadding(ui.px(24), ui.px(18), ui.px(24), ui.px(18))
                 isFocusable = true
                 isClickable = true
-                setOnFocusChangeListener { v, has ->
-                    v.foreground = if (has) ring(ui, Colors.TEXT, 16) else null
+                setOnFocusChangeListener { _, has ->
                     if (has && cat != i) {
                         cat = i
                         focusIdx = -1
-                        styleCats()
                         fillRows()
                     }
+                    styleCats()
                 }
-                setOnClickListener { rowsBox.getChildAt(if (cat == 0) 1 else 0)?.requestFocus() }
+                setOnClickListener { rows().firstOrNull()?.requestFocus() }
             }
             menu.addView(tv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = ui.px(8) })
             catViews.add(tv)
@@ -98,12 +97,60 @@ class SettingsActivity : Activity() {
         if (focusIdx < 0) catViews[cat].requestFocus()
     }
 
+    /** Amarillo relleno = aquí está el cursor. Borde amarillo = pestaña abierta mientras estás en sus opciones. */
     private fun styleCats() {
         for ((i, v) in catViews.withIndex()) {
-            val sel = i == cat
-            v.background = if (sel) roundRect(ui, Colors.ACCENT, 16) else null
-            v.setTextColor(if (sel) Colors.onColor() else android.graphics.Color.parseColor("#DADDE5"))
+            val focused = v.hasFocus()
+            val open = i == cat
+            v.foreground = null
+            v.background = when {
+                focused -> roundRect(ui, Colors.ACCENT, 16)
+                open -> android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = ui.px(16).toFloat()
+                    setStroke(ui.px(3), Colors.ACCENT)
+                }
+                else -> null
+            }
+            v.setTextColor(if (focused) Colors.onColor() else if (open) Colors.ACCENT else android.graphics.Color.parseColor("#DADDE5"))
         }
+    }
+
+    /** Opciones de la pestaña abierta que se pueden seleccionar. */
+    private fun rows(): List<View> = (0 until rowsBox.childCount).map { rowsBox.getChildAt(it) }.filter { it.isFocusable && it.visibility == View.VISIBLE }
+
+    /** El cursor no se escapa: pestañas ↕ se quedan en sus extremos, ◀ desde una opción vuelve a su pestaña. */
+    override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
+        if (catViews.isEmpty()) return super.dispatchKeyEvent(e)
+        val k = e.keyCode
+        val f = currentFocus ?: return super.dispatchKeyEvent(e)
+        val down = e.action == android.view.KeyEvent.ACTION_DOWN
+        val ti = catViews.indexOf(f)
+        if (ti >= 0) {
+            if (k == android.view.KeyEvent.KEYCODE_DPAD_UP && ti == 0) return true
+            if (k == android.view.KeyEvent.KEYCODE_DPAD_DOWN && ti == catViews.size - 1) return true
+            if (k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) {
+                if (down) rows().firstOrNull()?.requestFocus()
+                return true
+            }
+        } else {
+            val r = rows()
+            val ri = r.indexOf(f)
+            if (ri >= 0) {
+                if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT) {
+                    if (down) catViews[cat].requestFocus()
+                    return true
+                }
+                if (k == android.view.KeyEvent.KEYCODE_DPAD_UP) {
+                    if (down && ri > 0) r[ri - 1].requestFocus()
+                    return true
+                }
+                if (k == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
+                    if (down && ri < r.size - 1) r[ri + 1].requestFocus()
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(e)
     }
 
     private fun toggle(on: Boolean): View {
