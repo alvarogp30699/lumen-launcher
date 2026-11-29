@@ -118,6 +118,7 @@ class IptvActivity : Activity() {
     private lateinit var nextTitle: TextView
 
     private var mainShown = false
+    private var searchBtn: View? = null
     private var favs: Set<Int> = emptySet()
     private var current: List<Channel> = emptyList()
     private var visible: List<Channel> = emptyList()
@@ -228,6 +229,7 @@ class IptvActivity : Activity() {
         }
         val refresh = makeButton(this, ui, "Actualizar lista", false) { loadData(true) }
         val voice = makeButton(this, ui, "🔎 Buscar", false) { askSearch() }
+        searchBtn = voice
         val guide = makeButton(this, ui, "Guía", false) {
             Xtream.queue = current
             startActivity(Intent(this, GuideActivity::class.java))
@@ -645,6 +647,21 @@ class IptvActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        // Lista de grupos: en el primero no sube y en el último no baja (antes saltaba a otro sitio)
+        if (mainShown && catRows.isNotEmpty()) {
+            val k = e.keyCode
+            val f = currentFocus
+            if (f != null && (k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN)) {
+                val i = catRows.indexOfFirst { it.second === f }
+                if (i == 0 && k == KeyEvent.KEYCODE_DPAD_UP) return true
+                if (i == catRows.size - 1 && k == KeyEvent.KEYCODE_DPAD_DOWN) return true
+            }
+            // Desde «Buscar»/«Guía»/«Actualizar»: ▼ vuelve a la parrilla, ◀ al grupo abierto
+            if (f != null && f !== grid && catRows.none { it.second === f } && f.parent === searchBtn?.parent && e.action == KeyEvent.ACTION_DOWN) {
+                if (k == KeyEvent.KEYCODE_DPAD_DOWN && adapter.count > 0) { grid.requestFocus(); return true }
+                if (k == KeyEvent.KEYCODE_DPAD_LEFT && f === searchBtn) { focusCat(catId); return true }
+            }
+        }
         if (mainShown && grid.hasFocus()) {
             val k = e.keyCode
             // ◀ en la primera columna: se vuelve a la categoría abierta, no a la primera de la lista
@@ -660,6 +677,11 @@ class IptvActivity : Activity() {
             val n = adapter.count
             if (n > 0 && sel >= 0) {
                 if (k == KeyEvent.KEYCODE_DPAD_DOWN && sel / 4 >= (n - 1) / 4) return true
+                // ▲ en la primera fila: sube a «Buscar», nunca a Favoritos
+                if (k == KeyEvent.KEYCODE_DPAD_UP && sel < 4) {
+                    if (e.action == KeyEvent.ACTION_DOWN) searchBtn?.requestFocus()
+                    return true
+                }
                 if (k == KeyEvent.KEYCODE_DPAD_RIGHT && (sel % 4 == 3 || sel == n - 1)) return true
             }
             if (k == KeyEvent.KEYCODE_MENU && e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
