@@ -461,7 +461,7 @@ class MainActivity : Activity() {
     private fun openDazn() {
         val pkg = "com.dazn"
         if (isInstalled(pkg)) {
-            PitwallOverlay.start(this)
+            if (lastF1?.let { F1Data.isWeekend(it, System.currentTimeMillis()) } == true) PitwallOverlay.start(this)
             if (launchPackage(this, pkg)) prefs.lastApp = pkg
         } else {
             startActivity(Intent(this, F1Activity::class.java))
@@ -1124,7 +1124,7 @@ class MainActivity : Activity() {
             if (q.contains("futbol") || q.contains("partido")) hits.add(VoiceHit("Fútbol de hoy", "LaLiga, Champions y Copa", "FÚTBOL", Color.parseColor("#2FB36B")) {
                 startActivity(Intent(this, FootballActivity::class.java))
             })
-            if (q.contains("f1") || q.contains("formula") || q.contains("carrera")) hits.add(VoiceHit("F1 en DAZN", "Con PITWALL encima", "F1", F1RED) { openDazn() })
+            if (q.contains("f1") || q.contains("formula") || q.contains("carrera")) hits.add(VoiceHit("F1 en DAZN", if (lastF1?.let { F1Data.isWeekend(it, System.currentTimeMillis()) } == true) "Con PITWALL encima" else "Abrir DAZN", "F1", F1RED) { openDazn() })
             if (q.contains("semana")) hits.add(VoiceHit("Semana deportiva", "Los próximos 7 días", "SEMANA", Color.parseColor("#4C9AFF")) {
                 startActivity(Intent(this, SemanaActivity::class.java))
             })

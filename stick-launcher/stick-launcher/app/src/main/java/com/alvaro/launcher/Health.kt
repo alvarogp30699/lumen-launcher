@@ -26,7 +26,9 @@ object Health {
                 out.add("⚠ IPTV: el servidor no responde (" + (e.message ?: "sin conexión").take(40) + ")")
             }
         }
-        if (prefs.pitwallUrl.isNotBlank()) {
+        // PITWALL solo se vigila en fin de semana de F1: el resto del tiempo el PC puede estar apagado
+        val f1Weekend = MainActivity.lastF1?.let { F1Data.isWeekend(it, System.currentTimeMillis()) } == true
+        if (prefs.pitwallUrl.isNotBlank() && f1Weekend) {
             try {
                 val u = java.net.URI(prefs.pitwallUrl.trim())
                 Xtream.http(u.scheme + "://" + u.authority + "/api/health")
