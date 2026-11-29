@@ -211,11 +211,13 @@ class SettingsActivity : Activity() {
                     Colors.apply(n)
                     build()
                 }
+                if (!prefs.single) {
                 srow("Perfil", "Cada perfil tiene sus favoritos y canales ocultos · los nombres se cambian desde el móvil", value(prefs.profileNames[prefs.profile])) {
                     prefs.profile = (prefs.profile + 1) % 3
                     IptvActivity.unlocked.clear()
                     Xtream.queue = emptyList()
                     refresh()
+                }
                 }
                 srow("Modo ligero (poca memoria)", "Quita PITWALL y DAZN, la sincronización por imagen y recorta la pausa del directo · para sticks de 1 GB", toggle(prefs.lite)) {
                     prefs.lite = !prefs.lite

@@ -84,6 +84,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         prefs = Prefs(this)
+        prefs.keepOnly("Casa")
         Updater.checkInBackground(this)
         // al volver al inicio se quita PITWALL de encima de DAZN
         PitwallOverlay.stop(this)
@@ -296,7 +297,7 @@ class MainActivity : Activity() {
             background = roundRect(ui, Colors.ACCENT, 22)
         }, LinearLayout.LayoutParams(ui.px(44), ui.px(44)).apply { rightMargin = ui.px(12) })
         chip.addView(lbl(this, ui, name, 24, Colors.TEXT, true))
-        bar.addView(chip)
+        if (!prefs.single) bar.addView(chip)
         return bar
     }
 

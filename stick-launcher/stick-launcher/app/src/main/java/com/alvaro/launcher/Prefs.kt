@@ -40,6 +40,18 @@ class Prefs(ctx: Context) {
             sp.edit().putInt("profile", v.coerceIn(0, 2)).apply()
         }
 
+    /** Un solo perfil: se oculta el selector. */
+    val single: Boolean get() = sp.getBoolean("single", false)
+
+    /** Deja solo el perfil con ese nombre (o renombra el 0 si no existe). Una sola vez. */
+    fun keepOnly(name: String) {
+        if (sp.getBoolean("singleDone", false)) return
+        val l = profileNames.toMutableList()
+        var i = l.indexOfFirst { it.equals(name, true) }
+        if (i < 0) { i = 0; l[0] = name; put("profNames", l.joinToString(",")) }
+        sp.edit().putInt("profile", i).putBoolean("single", true).putBoolean("singleDone", true).apply()
+    }
+
     /** Nombres de los 3 perfiles */
     var profileNames: List<String>
         get() {
@@ -346,7 +358,7 @@ class Prefs(ctx: Context) {
         set(v) = putP("hidden", v.joinToString(","))
 
     companion object {
-        private val SKIP = setOf("latestCode", "lastCheck", "askedCode", "profile", "seenCode", "lite")
+        private val SKIP = setOf("latestCode", "lastCheck", "askedCode", "profile", "seenCode", "lite", "single", "singleDone")
         /** Nombres de paquete que ha usado SmartTube (estable y beta, antiguo y nuevo). */
         val SMARTTUBE_PKGS = listOf(
             "org.smarttube.stable",
