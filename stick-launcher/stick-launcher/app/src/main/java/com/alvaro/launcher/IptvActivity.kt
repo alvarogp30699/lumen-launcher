@@ -251,11 +251,18 @@ class IptvActivity : Activity() {
             verticalSpacing = ui.px(24)
             stretchMode = GridView.STRETCH_COLUMN_WIDTH
             isVerticalScrollBarEnabled = false
-            setSelector(GradientDrawable().apply {
-                cornerRadius = ui.px(22).toFloat()
-                setColor(android.graphics.Color.TRANSPARENT)
-                setStroke(ui.px(4), Colors.TEXT)
-            })
+            setSelector(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            // el recuadro blanco solo se ve cuando estás en los canales; si estás en los grupos, desaparece
+            setOnFocusChangeListener { _, has ->
+                setSelector(if (has) GradientDrawable().apply {
+                    cornerRadius = ui.px(22).toFloat()
+                    setColor(android.graphics.Color.TRANSPARENT)
+                    setStroke(ui.px(5), Colors.ACCENT)
+                } else android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+                if (has && selectedItemPosition < 0 && count > 0) setSelection(0)
+                invalidate()
+                styleCategories()
+            }
             setDrawSelectorOnTop(true)
             this.adapter = this@IptvActivity.adapter
             onItemClickListener = AdapterView.OnItemClickListener { _, _, pos, _ ->
@@ -417,7 +424,7 @@ class IptvActivity : Activity() {
                 if (hasFocus) {
                     // si ya es la categoría abierta no se recarga: así se conserva la posición en la parrilla
                     if (id != catId) selectCategory(id) else styleCategories()
-                }
+                } else styleCategories()
             }
             setOnClickListener {
                 if (manage && id in prefs.lockedCats && id !in unlocked) {
@@ -438,16 +445,19 @@ class IptvActivity : Activity() {
     }
 
     private fun styleCategories() {
+        // Amarillo relleno = aquí está el cursor. Borde amarillo = grupo abierto mientras estás en los canales.
         for ((id, row) in catRows) {
-            val selected = id == catId
+            val focused = row.hasFocus()
+            val open = id == catId
             row.background = GradientDrawable().apply {
                 cornerRadius = ui.px(16).toFloat()
-                setColor(if (selected) Colors.ACCENT else android.graphics.Color.TRANSPARENT)
+                setColor(if (focused) Colors.ACCENT else android.graphics.Color.TRANSPARENT)
+                if (open && !focused) setStroke(ui.px(3), Colors.ACCENT)
             }
             @Suppress("UNCHECKED_CAST")
             val views = row.tag as Pair<TextView, TextView>
-            views.first.setTextColor(if (selected) Colors.onColor() else Colors.TEXT)
-            views.second.setTextColor(if (selected) Colors.onColor() else Colors.MUTED)
+            views.first.setTextColor(if (focused) Colors.onColor() else if (open) Colors.ACCENT else Colors.TEXT)
+            views.second.setTextColor(if (focused) Colors.onColor() else Colors.MUTED)
         }
     }
 
@@ -462,6 +472,7 @@ class IptvActivity : Activity() {
         }
         adapter.items = current
         adapter.notifyDataSetChanged()
+        if (current.isNotEmpty()) grid.setSelection(0)
         styleCategories()
         if (lockedNow) {
             statusView.text = "🔒 Categoría bloqueada. Pulsa OK para desbloquear con el PIN"
