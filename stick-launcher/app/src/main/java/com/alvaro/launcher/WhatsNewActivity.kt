@@ -18,10 +18,9 @@ class WhatsNewActivity : Activity() {
 
     /** Lo nuevo de esta versión: icono, color, título y una línea. */
     private val items = listOf(
-        listOf(R.drawable.ic_sliders, "#2FB36B", "Modo ligero", "Para sticks con poca memoria: quita PITWALL y DAZN y gasta menos búfer. Ajustes → Modo ligero."),
-        listOf(R.drawable.ic_grid, "#4C9AFF", "Lumen TV más claro", "Grupos de canales legibles y, al volver, te quedas en el grupo donde estabas."),
+        listOf(R.drawable.ic_grid, "#4C9AFF", "Lumen TV no se escapa", "Al llegar al final de una sección el cursor se queda ahí, ya no salta a otro sitio."),
+        listOf(R.drawable.ic_sliders, "#2FB36B", "Modo ligero", "Para sticks con poca memoria: quita PITWALL y DAZN. Ajustes → Modo ligero."),
         listOf(R.drawable.ic_mic, "#E10600", "Búsqueda por texto", "Busca canales escribiendo, además de por voz."),
-        listOf(R.drawable.ic_tv, "#F5A524", "Iconos y logos mejorados", "Mosaicos sin texto cortado, SmartTube reconocido y logos de canales que reintentan solos."),
         listOf(R.drawable.ic_sync, "#9B6BFF", "Actualización automática", "Lumen avisa cuando hay versión nueva y la instala con un clic.")
     )
 

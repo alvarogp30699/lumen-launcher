@@ -655,6 +655,13 @@ class IptvActivity : Activity() {
                     return true
                 }
             }
+            // Al llegar al final (o al borde derecho) de la sección el foco se queda quieto, no salta a otro sitio
+            val sel = grid.selectedItemPosition
+            val n = adapter.count
+            if (n > 0 && sel >= 0) {
+                if (k == KeyEvent.KEYCODE_DPAD_DOWN && sel / 4 >= (n - 1) / 4) return true
+                if (k == KeyEvent.KEYCODE_DPAD_RIGHT && (sel % 4 == 3 || sel == n - 1)) return true
+            }
             if (k == KeyEvent.KEYCODE_MENU && e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
                 toggleFavorite()
                 return true
