@@ -27,7 +27,7 @@ object Health {
             }
         }
         // PITWALL solo se vigila en fin de semana de F1: el resto del tiempo el PC puede estar apagado
-        val f1Weekend = MainActivity.lastF1?.let { F1Data.isWeekend(it, System.currentTimeMillis()) } == true
+        val f1Weekend = prefs.pitwallUrl.isNotBlank() && F1Data.next(prefs)?.let { F1Data.isWeekend(it, System.currentTimeMillis()) } == true
         if (prefs.pitwallUrl.isNotBlank() && f1Weekend) {
             try {
                 val u = java.net.URI(prefs.pitwallUrl.trim())

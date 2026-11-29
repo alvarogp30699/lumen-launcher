@@ -16,8 +16,49 @@ object F1Data {
     @Volatile
     private var rawAt = 0L
 
+    @Volatile
+    private var cal: Event? = null
+
+    @Volatile
+    private var calAt = 0L
+
+    /** Próximo GP: primero PITWALL; si no responde, el calendario oficial público (así se sabe si hay carrera aunque el PC esté apagado). */
     fun next(prefs: Prefs): Event? {
         if (prefs.pitwallUrl.isBlank()) return null
+        return fromPitwall(prefs) ?: fromCalendar()
+    }
+
+    private fun fromCalendar(): Event? {
+        val now = System.currentTimeMillis()
+        if (now - calAt < 6 * 3600_000L) return cal
+        return try {
+            val r = JSONObject(Xtream.http("https://api.jolpi.ca/ergast/f1/current/next.json"))
+                .getJSONObject("MRData").getJSONObject("RaceTable").getJSONArray("Races").optJSONObject(0)
+            val parse = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+            fun at(o: JSONObject?): Long? = try {
+                if (o == null) null else parse.parse(o.optString("date") + "T" + o.optString("time", "00:00:00Z").ifBlank { "00:00:00Z" })?.time
+            } catch (e: Exception) {
+                null
+            }
+            val list = ArrayList<Session>()
+            if (r != null) {
+                for ((k, n) in listOf("FirstPractice" to "Libres 1", "SecondPractice" to "Libres 2", "ThirdPractice" to "Libres 3",
+                        "SprintQualifying" to "Clasificación sprint", "Sprint" to "Sprint", "Qualifying" to "Clasificación")) {
+                    at(r.optJSONObject(k))?.let { list.add(Session(n, it)) }
+                }
+                at(r)?.let { list.add(Session("Carrera", it)) }
+            }
+            list.sortBy { it.at }
+            val e = if (r == null || list.isEmpty()) null else Event(r.optString("raceName"), list)
+            cal = e
+            calAt = now
+            e
+        } catch (e: Exception) {
+            cal
+        }
+    }
+
+    private fun fromPitwall(prefs: Prefs): Event? {
         return try {
             val u = java.net.URI(prefs.pitwallUrl.trim())
             val tok = (u.query ?: "").split("&").firstOrNull { it.startsWith("token=") }
