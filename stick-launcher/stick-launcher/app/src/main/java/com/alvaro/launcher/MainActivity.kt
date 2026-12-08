@@ -81,8 +81,38 @@ class MainActivity : Activity() {
         ui = Ui(this)
     }
 
+    private var resumed = false
+    private var netCb: android.net.ConnectivityManager.NetworkCallback? = null
+
+    /** Cuando el stick consigue (o pierde) red, el inicio se rehace solo: se quita el aviso y cargan canales, fútbol y F1. */
+    private fun watchNetwork() {
+        if (netCb != null) return
+        try {
+            val cm = getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            val cb = object : android.net.ConnectivityManager.NetworkCallback() {
+                private fun again() = runOnUiThread {
+                    window.decorView.postDelayed({ if (resumed && !isFinishing && signature() != lastSig) build() }, 1500)
+                }
+                override fun onAvailable(network: android.net.Network) = again()
+                override fun onLost(network: android.net.Network) = again()
+                override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) = again()
+            }
+            cm.registerNetworkCallback(android.net.NetworkRequest.Builder()
+                .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), cb)
+            netCb = cb
+        } catch (e: Exception) {
+        }
+    }
+
+    override fun onPause() {
+        resumed = false
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        resumed = true
+        watchNetwork()
         prefs = Prefs(this)
         prefs.keepOnly("Casa")
         Updater.checkInBackground(this)
@@ -119,7 +149,7 @@ class MainActivity : Activity() {
         prefs.profile, prefs.profileNames.joinToString(","),
         prefs.pinned.joinToString(",") { it + ":" + isInstalled(resolve(it)) },
         prefs.configured, prefs.pitwallUrl, prefs.lastChannelName, prefs.latestCode, prefs.accent, prefs.lastApp,
-        prefs.favorites.joinToString(","), Updater.installedCode(this), System.currentTimeMillis() / 300_000L
+        prefs.favorites.joinToString(","), Updater.installedCode(this), isOnline(), System.currentTimeMillis() / 300_000L
     ).joinToString("|")
 
     // ─────────────────────────────── construcción ───────────────────────────────
